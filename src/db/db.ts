@@ -1,4 +1,4 @@
-import { Database } from "bun:sqlite";
+import { Database, type SQLQueryBindings } from "bun:sqlite";
 import type { TodoItem, TodoList } from "../types";
 
 const MIGRATION_SQL = `
@@ -42,6 +42,20 @@ export class ImpDb {
   getItemsByListId(listId: string): TodoItem[] {
     const rows = this.#db.query("SELECT id, list_id, text, status, size, duration, notes, created_at, updated_at FROM items WHERE list_id = ?").all(listId) as RawItem[];
     return rows.map(rowToItem);
+  }
+
+  insertList(list: TodoList): void {
+    this.#db.run(
+      "INSERT INTO lists (id, name, type, created_at) VALUES (?, ?, ?, ?)",
+      [list.id, list.name, list.type, list.createdAt] as SQLQueryBindings[]
+    );
+  }
+
+  insertItem(item: TodoItem): void {
+    this.#db.run(
+      "INSERT INTO items (id, list_id, text, status, size, duration, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [item.id, item.listId, item.text, item.status, item.size, item.duration, item.notes, item.createdAt, item.updatedAt] as SQLQueryBindings[]
+    );
   }
 }
 

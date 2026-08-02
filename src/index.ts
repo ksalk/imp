@@ -1,12 +1,11 @@
 import {
   ASCIIFont,
-  Box,
   BoxRenderable,
   createCliRenderer,
-  Input,
+  InputRenderable,
+  InputRenderableEvents,
   Text,
   TextAttributes,
-  white,
 } from "@opentui/core";
 import { AppState } from "./state";
 
@@ -14,7 +13,7 @@ const appState = new AppState();
 appState.loadTodoLists();
 appState.loadTodoItems();
 
-const renderer = await createCliRenderer({ exitOnCtrlC: true });
+const renderer = await createCliRenderer({ exitOnCtrlC: true, useMouse: true });
 
 const header = new BoxRenderable(renderer, {
   id: "header",
@@ -63,18 +62,104 @@ const rightPanel = new BoxRenderable(renderer, {
 
 const bottomActionBar = new BoxRenderable(renderer, {
   width: "100%",
-  height: 1
+  height: 1,
+  flexDirection: "row",
+  alignItems: "center",
 });
 
-appState.items.forEach(element => {
-  rightPanel.add(Text({ content: "[ ] " + element.text }))
+const popupOverlay = new BoxRenderable(renderer, {
+  id: "popup-overlay",
+  width: "100%",
+  height: "100%",
+  position: "absolute",
+  top: 0,
+  left: 0,
+  justifyContent: "center",
+  alignItems: "center",
+  visible: false,
+  zIndex: 10,
 });
 
-appState.lists.forEach(element => {
-  leftPanel.add(Text({ content: element.name }))
+const popup = new BoxRenderable(renderer, {
+  width: 50,
+  height: 7,
+  borderStyle: "single",
+  title: "new item",
+  flexDirection: "column",
+  padding: 1,
+  gap: 1,
+  backgroundColor: "black",
 });
 
-bottomActionBar.add(Text({ content: "tab switch panels", attributes: TextAttributes.DIM }));
+const itemInput = new InputRenderable(renderer, {
+  width: "100%",
+  placeholder: "Enter item name",
+  backgroundColor: "white",
+  textColor: "black",
+  focusedBackgroundColor: "white",
+  focusedTextColor: "black",
+});
+
+itemInput.on(InputRenderableEvents.ENTER, (value) => {
+  const name = value.trim();
+  if (name) {
+    appState.addItem(name);
+    render();
+  }
+  closePopup();
+});
+
+popup.add(Text({ content: "Name:" }));
+popup.add(itemInput);
+popupOverlay.add(popup);
+
+function render() {
+  appState.loadTodoLists();
+  appState.loadTodoItems();
+
+  clearPanel(leftPanel);
+  clearPanel(rightPanel);
+
+  appState.lists.forEach((list) => {
+    leftPanel.add(Text({ content: list.name }));
+  });
+
+  appState.items.forEach((item) => {
+    rightPanel.add(Text({ content: "[ ] " + item.text }));
+  });
+
+  renderer.requestRender();
+}
+
+function clearPanel(panel: BoxRenderable) {
+  for (const child of [...panel.getChildren()]) {
+    panel.remove(child);
+  }
+}
+
+function openPopup() {
+  popupOverlay.visible = true;
+  itemInput.value = "";
+  renderer.requestRender();
+  setTimeout(() => {
+    itemInput.focus();
+    renderer.requestRender();
+  }, 0);
+}
+
+function closePopup() {
+  popupOverlay.visible = false;
+  itemInput.blur();
+  renderer.requestRender();
+}
+
+bottomActionBar.add(Text({ content: "a" }));
+bottomActionBar.add(Text({ content: " add new item", attributes: TextAttributes.DIM }));
+
+bottomActionBar.onMouseDown = (event) => {
+  openPopup();
+  event.preventDefault();
+};
 
 container.add(leftPanel);
 container.add(rightPanel);
@@ -85,15 +170,21 @@ layoutContainer.add(container);
 layoutContainer.add(bottomActionBar);
 
 renderer.root.add(layoutContainer);
+renderer.root.add(popupOverlay);
 
-// renderer.root.add(
-//   Box(
-//     { alignItems: "center", justifyContent: "center", flexGrow: 1, borderStyle: "single", title: "todo items" },
-//     Box(
-//       { justifyContent: "center", alignItems: "flex-end", borderStyle: "single" },
-//       ASCIIFont({ font: "tiny", text: "OpenTUI" }),
-//       Text({ content: "What will you build?", attributes: TextAttributes.DIM }),
-//       Input({ width: "100%", backgroundColor: "white",  })
-//     ),
-//   ),
-// );
+renderer.keyInput.on("keypress", (key) => {
+  if (popupOverlay.visible) {
+    if (key.name === "escape" || key.name === "ctrl+c") {
+      closePopup();
+      key.preventDefault();
+    }
+    return;
+  }
+
+  if (key.name === "a" && !key.ctrl && !key.meta && !key.shift) {
+    openPopup();
+    key.preventDefault();
+  }
+});
+
+render();
