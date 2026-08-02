@@ -7,12 +7,11 @@ export interface TodoItem {
     listId: string;
     text: string;
     status: ItemStatus;
-    size: ItemSize;
+    size: ItemSize | null;
     duration: string | null;
     notes: string | null;
-    position: number;
     createdAt: string;
-    updatedAt: string;
+    updatedAt: string | null;
 }
 
 export interface TodoList {

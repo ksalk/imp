@@ -8,11 +8,22 @@ import {
   TextAttributes,
   white,
 } from "@opentui/core";
+import { AppState } from "./state";
 
-const placeholderItems = [ "item1", "item2", "item3" ];
-const placeholderLists = [ "2026-08-01", "2026-08-02", "2026-08-03" ];
+const appState = new AppState();
+appState.loadTodoLists();
+appState.loadTodoItems();
 
 const renderer = await createCliRenderer({ exitOnCtrlC: true });
+
+const header = new BoxRenderable(renderer, {
+  id: "header",
+  flexDirection: "row",
+  justifyContent: "center",
+  alignItems: "center",
+  width: "100%",
+  height: 6
+})
 
 const layoutContainer = new BoxRenderable(renderer, {
   id: "layout-container",
@@ -55,12 +66,12 @@ const bottomActionBar = new BoxRenderable(renderer, {
   height: 1
 });
 
-placeholderItems.forEach(element => {
-  rightPanel.add(Text({ content: "[ ] " + element }))
+appState.items.forEach(element => {
+  rightPanel.add(Text({ content: "[ ] " + element.text }))
 });
 
-placeholderLists.forEach(element => {
-  leftPanel.add(Text({ content: element }))
+appState.lists.forEach(element => {
+  leftPanel.add(Text({ content: element.name }))
 });
 
 bottomActionBar.add(Text({ content: "tab switch panels", attributes: TextAttributes.DIM }));
@@ -68,6 +79,8 @@ bottomActionBar.add(Text({ content: "tab switch panels", attributes: TextAttribu
 container.add(leftPanel);
 container.add(rightPanel);
 
+header.add(ASCIIFont({ font: "block", text: "IMP" }));
+layoutContainer.add(header);
 layoutContainer.add(container);
 layoutContainer.add(bottomActionBar);
 
