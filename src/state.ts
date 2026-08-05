@@ -11,6 +11,10 @@ export class AppState {
         this.#db = new ImpDb();
     }
 
+    seed(): void {
+        this.#db.seed();
+    }
+
     loadTodoLists(): void {
         this.lists = this.#db.getAllLists();
     }

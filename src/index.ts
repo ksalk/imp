@@ -10,6 +10,7 @@ import {
 import { AppState } from "./state";
 
 const appState = new AppState();
+appState.seed();
 appState.loadTodoLists();
 appState.loadTodoItems();
 

@@ -57,6 +57,50 @@ export class ImpDb {
       [item.id, item.listId, item.text, item.status, item.size, item.duration, item.notes, item.createdAt, item.updatedAt] as SQLQueryBindings[]
     );
   }
+
+  seed(): void {
+    if (this.getAllLists().length > 0) return;
+
+    const now = new Date().toISOString();
+    const makeList = (name: string, type: TodoList["type"]): TodoList => ({
+      id: crypto.randomUUID(),
+      name,
+      type,
+      createdAt: now,
+    });
+    const makeItem = (listId: string, text: string, status: TodoItem["status"], size: TodoItem["size"] = null): TodoItem => ({
+      id: crypto.randomUUID(),
+      listId,
+      text,
+      status,
+      size,
+      duration: null,
+      notes: null,
+      createdAt: now,
+      updatedAt: null,
+    });
+
+    const lists = [
+      makeList("Groceries", "custom"),
+      makeList("Work", "custom"),
+      makeList(now.slice(0, 10), "daily"),
+    ];
+    const [groceries, work, daily] = lists;
+    if (!groceries || !work || !daily) return;
+    const items = [
+      makeItem(groceries.id, "Buy milk", "todo", "small"),
+      makeItem(groceries.id, "Pick up eggs", "todo", "small"),
+      makeItem(groceries.id, "Cooking oil", "done", "medium"),
+      makeItem(work.id, "Write weekly report", "inprogress", "large"),
+      makeItem(work.id, "Review PR", "todo", "medium"),
+      makeItem(work.id, "Sync with team", "done"),
+      makeItem(daily.id, "Morning run", "todo", "small"),
+      makeItem(daily.id, "Read 20 pages", "inprogress"),
+    ];
+
+    for (const list of lists) this.insertList(list);
+    for (const item of items) this.insertItem(item);
+  }
 }
 
 type RawList = { id: string; name: string; type: string; created_at: string };
